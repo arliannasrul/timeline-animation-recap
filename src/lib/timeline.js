@@ -87,10 +87,15 @@ export async function parseTimelineFile(file) {
     const fflate = window.fflate;
     if (!fflate) throw new Error('Pustaka arsip ZIP gagal dimuat.');
     let files;
+    let hasEncryptedBackup = false;
     try {
       files = fflate.unzipSync(u8, {
         filter: (f) => {
           const n = String(f.name || '').toLowerCase();
+          if (n.endsWith('encrypted backups.txt')) {
+            hasEncryptedBackup = true;
+            return false;
+          }
           if (!n.endsWith('.json')) return false;
           if (n.includes('__macosx') || n.split('/').pop().startsWith('.')) return false;
           if (f.originalSize && f.originalSize > MAX_JSON_BYTES) return false;
@@ -101,7 +106,12 @@ export async function parseTimelineFile(file) {
       throw new Error('Arsip ZIP tidak dapat dibaca: ' + (e && e.message ? e.message : e));
     }
     const entries = Object.entries(files);
-    if (!entries.length) throw new Error('Tidak ada file JSON di dalam ZIP ini.');
+    if (!entries.length) {
+      if (hasEncryptedBackup) {
+        throw new Error('Arsip Takeout ini hanya berisi cadangan terenkripsi. Ekspor data Linimasa langsung dari HP: Android (Setelan → Lokasi → Layanan Lokasi → Linimasa → Ekspor data Linimasa) atau iPhone (Google Maps → Linimasa Anda → ⋮ → Setelan Lokasi & Privasi → Ekspor data Linimasa).');
+      }
+      throw new Error('Tidak ada file JSON di dalam ZIP ini.');
+    }
     // Prefer likely candidates first so we do not parse unrelated huge JSON files.
     const score = (name) => {
       const n = name.toLowerCase();
@@ -115,6 +125,7 @@ export async function parseTimelineFile(file) {
     let timelineObjects = null;
     let records = null;
     let plain = null;
+    let hasTimelineEdits = false;
     let parsedAny = false;
     for (const [, bytes] of entries) {
       if (!bytes || bytes.length > MAX_JSON_BYTES) continue;
@@ -136,6 +147,8 @@ export async function parseTimelineFile(file) {
       } else if (Array.isArray(raw.locations)) {
         if (!records) records = { locations: [] };
         for (const l of raw.locations) records.locations.push(l);
+      } else if (Array.isArray(raw.timelineEdits)) {
+        hasTimelineEdits = true;
       } else if (Array.isArray(raw) && raw.length) {
         if (!plain) plain = [];
         for (const x of raw) plain.push(x);
@@ -146,6 +159,9 @@ export async function parseTimelineFile(file) {
     if (timelineObjects && timelineObjects.timelineObjects.length) return timelineObjects;
     if (records && records.locations.length) return records;
     if (plain && plain.length) return plain;
+    if (hasEncryptedBackup || hasTimelineEdits) {
+      throw new Error('ZIP Google Takeout ini tidak berisi riwayat lengkap karena Linimasa tersimpan terenkripsi di perangkat (hanya ada Settings.json / Timeline Edits.json / Encrypted Backups.txt). Ekspor langsung dari HP: Android (Setelan → Lokasi → Layanan Lokasi → Linimasa → Ekspor data Linimasa) untuk mendapat Timeline.json, atau iPhone (Google Maps → Linimasa Anda → Setelan Lokasi & Privasi → Ekspor data Linimasa) untuk location-history.json.');
+    }
     throw new Error('Tidak menemukan data Linimasa di dalam ZIP. Pastikan arsip berisi Timeline.json / location-history.json / Semantic Location History.');
   }
 

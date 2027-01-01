@@ -25,14 +25,25 @@ const TOC = [
 ];
 
 const FORMAT_ROWS = [
-  ['Android (baru)', 'Timeline.json', 'Segmen perjalanan dan aktivitas di dalam semanticSegments'],
-  ['iPhone (baru)', 'location-history.json', 'Sama seperti Android: daftar semanticSegments'],
-  ['Takeout baru', 'Semantic Location History (satu file per tahun)', 'File digabung otomatis jika diunggah sebagai ZIP'],
+  ['Android (baru)', 'Timeline.json', 'Segmen perjalanan dan aktivitas di dalam semanticSegments (diekspor dari HP)'],
+  ['iPhone (baru)', 'location-history.json', 'Sama seperti Android: daftar semanticSegments (diekspor dari Google Maps)'],
+  ['Takeout lama', 'Semantic Location History (per tahun)', 'File digabung otomatis jika diunggah sebagai ZIP'],
   ['Takeout lama', 'Records.json', 'Daftar locations mentah; perjalanan disusun ulang dari jarak dan waktu'],
-  ['Lainnya', 'Timeline Edits.json, arsip .zip', 'Dibaca bila berformat sama; ZIP dipindai otomatis untuk file JSON yang relevan'],
+  ['Tidak didukung', 'Encrypted Backups.txt, Settings.json, Timeline Edits.json', 'Tanda akun memakai cadangan terenkripsi di perangkat; tidak berisi riwayat lengkap'],
 ];
 
 const PROBLEMS = [
+  {
+    q: 'ZIP Google Takeout hanya berisi Encrypted Backups.txt / Settings.json / Timeline Edits.json',
+    a: (
+      <>
+        Artinya akun Google-mu sudah memakai <strong>Linimasa terenkripsi di perangkat</strong>. Google Takeout tidak menyertakan riwayat
+        perjalanan lengkap — <code>Timeline Edits.json</code> hanya berisi sebagian kecil edit/sinyal mentah. Solusinya: ekspor langsung
+        dari HP (<strong>Android</strong>: Setelan HP → Lokasi → Layanan lokasi → Linimasa → Ekspor data Linimasa;{' '}
+        <strong>iPhone</strong>: Google Maps → Foto profil → Setelan → Konten pribadi → Ekspor data Timeline).
+      </>
+    ),
+  },
   {
     q: 'Muncul "File bukan JSON yang valid"',
     a: (
@@ -214,29 +225,27 @@ export default function TutorialPage() {
                   </p>
                   <ol className={olText}>
                     <li>
-                      Buka aplikasi <strong>Google Maps</strong> di ponsel.
+                      Buka <strong>Setelan</strong> (Settings) di ponsel Android — atau lewat aplikasi Google Maps → Foto profil →{' '}
+                      <strong>Linimasa Anda</strong> → ikon <code>⋮</code> → <strong>Setelan Lokasi &amp; Privasi</strong>.
                     </li>
                     <li>
-                      Ketuk <strong>foto profil</strong> di pojok kanan atas, lalu pilih <strong>Setelan</strong> (Settings).
+                      Dari Setelan HP, buka <strong>Lokasi</strong> (Location) → <strong>Layanan lokasi</strong> (Location services) →{' '}
+                      <strong>Linimasa</strong> (Timeline).
                     </li>
                     <li>
-                      Buka <strong>Lokasi</strong> (Location) → <strong>Layanan lokasi</strong> (Location services) → <strong>Linimasa</strong>{' '}
-                      (Timeline).
-                    </li>
-                    <li>
-                      Ketuk <strong>Ekspor data Linimasa</strong> (Export Timeline data), lalu pilih daftar akun yang datanya ingin diekspor.
+                      Ketuk <strong>Ekspor data Linimasa</strong> (Export Timeline data), lalu pilih akun Google yang datanya ingin diekspor.
                     </li>
                     <li>
                       Pilih rentang tanggal ekspor jika diminta (mis. 1 tahun terakhir), lalu konfirmasi <strong>Ekspor</strong> dan tunggu
                       proses selesai.
                     </li>
                     <li>
-                      Ketuk <strong>Simpan ke perangkat</strong> (Save to device) atau <strong>Bagikan</strong> (Share) untuk menyimpan file.
-                      Biasanya bernama <code>Timeline.json</code> dan tersimpan di folder <em>Downloads</em>.
+                      Ketuk <strong>Simpan</strong> (Save) atau <strong>Bagikan</strong> (Share). File biasanya bernama{' '}
+                      <code>Timeline.json</code> dan tersimpan di folder <em>Downloads</em>.
                     </li>
                   </ol>
                 </div>
-                <Path parts={['Google Maps', 'Foto profil', 'Setelan', 'Lokasi', 'Layanan lokasi', 'Linimasa', 'Ekspor data Linimasa']} />
+                <Path parts={['Setelan HP', 'Lokasi', 'Layanan lokasi', 'Linimasa', 'Ekspor data Linimasa']} />
                 <Note>
                   Kamu bisa memindahkan file ke komputer lewat kabel USB, Google Drive, atau langsung membuka situs ini di browser ponsel.
                 </Note>
@@ -311,9 +320,11 @@ export default function TutorialPage() {
                     </li>
                   </ol>
                 </div>
-                <Note>
-                  Untuk data bertahun-tahun, Takeout bisa memerlukan waktu dari beberapa menit hingga beberapa jam. Untuk hasil terbaik, unggah
-                  rentang yang tidak terlalu panjang: data diringkas sebelum dibuat film.
+                <Note tone="warn" title="Jika ZIP hanya berisi Encrypted Backups.txt">
+                  Kalau arsip Takeout hanya berisi <code>Encrypted Backups.txt</code>, <code>Settings.json</code>, dan{' '}
+                  <code>Timeline Edits.json</code>, berarti akunmu sudah memakai cadangan Linimasa terenkripsi di perangkat. Google Takeout
+                  tidak memiliki riwayat lengkapmu — silakan ekspor langsung dari HP memakai langkah <strong>Android</strong> atau{' '}
+                  <strong>iPhone</strong> di atas.
                 </Note>
               </section>
 
@@ -371,7 +382,11 @@ export default function TutorialPage() {
                       File dibaca dan diringkas <strong>di browser</strong>. Kamu akan melihat status &ldquo;Menyusun perjalanan…&rdquo; lalu
                       otomatis diarahkan ke <strong>viewer</strong>.
                     </li>
-                    <li>Di viewer, film 28 detik langsung tampil di bingkai 9:16.</li>
+                    <li>
+                      Di viewer, film 9:16 langsung siap diputar. Kamu bisa mengatur <strong>durasi</strong> bebas (10–180 detik), mengedit{' '}
+                      <strong>judul</strong> langsung dengan klik judul/ikon pensil, lalu mengunduhnya lewat tombol{' '}
+                      <strong>Ekspor MP4</strong>.
+                    </li>
                     <li>
                       Tekan tombol <strong>putar</strong> (atau <kbd>Spasi</kbd>) untuk menonton dari awal. Geser timeline untuk berpindah
                       detik, atau klik huruf chapter untuk melompat.
