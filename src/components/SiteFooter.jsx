@@ -9,7 +9,7 @@ export default function SiteFooter() {
           <div className="sm:col-span-6">
             <Brand />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Ubah riwayat perjalanan dari Google Timeline menjadi film peta 28 detik. File Timeline dibaca dan disimpan di
+              Ubah riwayat perjalanan dari Google Timeline menjadi film peta vertikal. File Timeline dibaca dan disimpan di
               browser kamu, tidak pernah diunggah ke server.
             </p>
           </div>

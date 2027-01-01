@@ -17,7 +17,7 @@ export async function createJejak(options) {
   let DURATION = clampInitialDuration(opts.duration);
   let CH_TOTAL = Math.max(2, DURATION - INTRO_END - FINALE_DUR);
   let FINALE_START = INTRO_END + CH_TOTAL;
-  const TRANS_PRE = 0.26, TRANS_POST = 0.20;
+  const TRANS_PRE = 0.38, TRANS_POST = 0.32;
   const FONT = '"Plus Jakarta Sans", sans-serif';
 
   function clampInitialDuration(v) {
@@ -28,7 +28,12 @@ export async function createJejak(options) {
 
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const lerp = (a, b, t) => a + (b - a) * t;
+  const lerpAngle = (a, b, t) => {
+    let d = ((b - a + 540) % 360) - 180;
+    return a + d * t;
+  };
   const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const smootherstep = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
   const easeInOutCubic = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
   const backOut = (x) => { x = clamp(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -329,76 +334,157 @@ export async function createJejak(options) {
   }
 
   // ---------------------------------------------------------------- chapter camera
-  // Each chapter holds a steady wide framing of its full route with a gentle Ken Burns drift,
-  // avoiding per-frame head tracking jitter. Between chapters, camAt() glides smoothly with
-  // easeInOutCubic and subtle motion blur.
+  // Each chapter holds a steady wide framing of its full route with varied, eased Ken Burns
+  // motion (push-in, pull-back reveal, breathing arc, drift-in) so zoom never feels monotonous.
+  // Between chapters, camAt() glides with C2 smootherstep easing and a subtle distance-aware
+  // parabolic zoom arc (like a drone flyTo).
   function chapterCamAt(t, idx) {
     const n = DATA.chapters.length;
     const i = clamp(idx, 0, n - 1);
     const cc = chapterCams[i];
     const ct = chapterTimes[i];
-    const u = clamp((t - ct.start) / ct.dur, 0, 1);
+    const u = clamp((t - ct.start) / Math.max(ct.dur, 1e-6), 0, 1);
+    const e = smootherstep(u);
+    const arc = Math.sin(Math.PI * u);
     const b = cc.base;
+
+    let zoomDelta = 0;
+    let bearingDelta = cc.db * 1.25 * e;
+    let pitchDelta = (i % 2 === 0 ? 1.8 : -1.4) * e;
+    const mode = i % 4;
+    if (mode === 0) {
+      // gentle push-in
+      zoomDelta = Math.max(0.24, Math.abs(cc.dz) * 1.45) * e;
+    } else if (mode === 1) {
+      // calm pull-back reveal (starts slightly closer, opens to show the corridor)
+      zoomDelta = 0.14 - 0.28 * e;
+      bearingDelta = cc.db * 1.15 * (e - 0.5);
+    } else if (mode === 2) {
+      // breathing arc (gently lifts in and settles out)
+      zoomDelta = 0.20 * arc;
+      bearingDelta = cc.db * 1.55 * e;
+      pitchDelta = 2.0 * arc;
+    } else {
+      // smooth drift-in with subtle pitch sweep
+      zoomDelta = Math.max(0.18, Math.abs(cc.dz) * 1.1) * e;
+      pitchDelta = -1.6 * e + 0.8 * arc;
+    }
+
     return {
-      center: [b.center[0] + cc.dx * u, b.center[1] + cc.dy * u],
-      zoom: b.zoom + cc.dz * u,
-      bearing: b.bearing + cc.db * u,
-      pitch: b.pitch + cc.dp * u,
+      center: [b.center[0] + cc.dx * e, b.center[1] + cc.dy * e],
+      zoom: clamp(b.zoom + zoomDelta, 4.4, 15.2),
+      bearing: b.bearing + bearingDelta,
+      pitch: clamp(b.pitch + pitchDelta, 28, 58),
     };
   }
 
-  function mixCam(a, b, e) {
+  function transitionWindow(i) {
+    const prevDur = i > 0 ? chapterTimes[i - 1].dur : S[0];
+    const nextDur = i < chapterTimes.length ? chapterTimes[i].dur : 1.0;
+    return {
+      pre: Math.min(TRANS_PRE, prevDur * 0.40),
+      post: Math.min(TRANS_POST, nextDur * 0.40),
+    };
+  }
+
+  function mixCam(a, b, e, useArc = false) {
+    let zoom = lerp(a.zoom, b.zoom, e);
+    if (useArc) {
+      const avgZoom = (a.zoom + b.zoom) / 2;
+      const distDeg = Math.hypot(b.center[0] - a.center[0], b.center[1] - a.center[1]);
+      const viewDeg = (360 * (W / 256)) / Math.pow(2, avgZoom);
+      const ratio = distDeg / Math.max(viewDeg, 1e-4);
+      if (ratio > 0.35) {
+        const dip = clamp(Math.log2(1 + (ratio - 0.35) * 0.85) * 0.9, 0, 1.35);
+        zoom = Math.max(4.0, zoom - dip * Math.sin(Math.PI * e));
+      }
+    }
     return {
       center: [lerp(a.center[0], b.center[0], e), lerp(a.center[1], b.center[1], e)],
-      zoom: lerp(a.zoom, b.zoom, e),
-      bearing: lerp(a.bearing, b.bearing, e),
+      zoom,
+      bearing: lerpAngle(a.bearing, b.bearing, e),
       pitch: lerp(a.pitch, b.pitch, e),
     };
   }
+
   function camAt(t) {
     const n = DATA.chapters.length;
     if (t >= FINALE_START) {
-      const u = (t - FINALE_START) / (DURATION - FINALE_START);
+      const u = clamp((t - FINALE_START) / Math.max(DURATION - FINALE_START, 1e-6), 0, 1);
+      const eu = smootherstep(u);
       const target = {
-        center: [finaleCamBase.center[0] - 0.004 * u, finaleCamBase.center[1] - 0.003 * u],
-        zoom: finaleCamBase.zoom - 0.10 * u,
-        bearing: finaleCamBase.bearing + 2.4 * u,
-        pitch: finaleCamBase.pitch - 1.2 * u,
+        center: [finaleCamBase.center[0] - 0.004 * eu, finaleCamBase.center[1] - 0.003 * eu],
+        zoom: finaleCamBase.zoom - 0.14 * eu,
+        bearing: finaleCamBase.bearing + 2.8 * eu,
+        pitch: finaleCamBase.pitch - 1.5 * eu,
       };
-      const x = clamp((t - FINALE_START) / 1.05);
-      return mixCam(chapterCamAt(FINALE_START, n - 1), target, easeInOutCubic(x));
+      const x = clamp((t - FINALE_START) / Math.min(1.30, (DURATION - FINALE_START) * 0.75));
+      return mixCam(chapterCamAt(FINALE_START, n - 1), target, smootherstep(x), true);
     }
-    if (t <= S[0]) {
-      // dive from the wide regional intro into the first chapter's framing
-      const x = clamp(t / (S[0] + TRANS_POST + 0.06));
-      return mixCam(introCam, chapterCamAt(t, 0), easeInOutCubic(x));
+    const introSpan = S[0] + Math.min(TRANS_POST, chapterTimes[0].dur * 0.40);
+    if (t < introSpan) {
+      // continuous dive from wide regional intro into chapter 0 with zero snap at S[0]
+      const x = clamp(t / introSpan);
+      return mixCam(introCam, chapterCamAt(t, 0), smootherstep(x), true);
     }
     let i = 0;
     for (let k = 0; k < n; k++) if (t >= S[k]) i = k;
-    if (i > 0 && t < S[i] + TRANS_POST) {
-      // chapter handoff: smoothly glide from the previous chapter's framing to the next one
-      const x = clamp((t - (S[i] - TRANS_PRE)) / (TRANS_PRE + TRANS_POST), 0, 1);
-      return mixCam(chapterCamAt(t, i - 1), chapterCamAt(t, i), easeInOutCubic(x));
+    // Check upcoming boundary transition (pre-window)
+    if (i < n - 1) {
+      const tw = transitionWindow(i + 1);
+      if (t >= S[i + 1] - tw.pre) {
+        const x = clamp((t - (S[i + 1] - tw.pre)) / Math.max(tw.pre + tw.post, 1e-6), 0, 1);
+        return mixCam(chapterCamAt(t, i), chapterCamAt(t, i + 1), smootherstep(x), true);
+      }
+    }
+    // Check just-passed boundary transition (post-window)
+    if (i > 0) {
+      const tw = transitionWindow(i);
+      if (t < S[i] + tw.post) {
+        const x = clamp((t - (S[i] - tw.pre)) / Math.max(tw.pre + tw.post, 1e-6), 0, 1);
+        return mixCam(chapterCamAt(t, i - 1), chapterCamAt(t, i), smootherstep(x), true);
+      }
     }
     return chapterCamAt(t, i);
+  }
+
+  function transitionIntensity(i) {
+    if (i <= 0 || i >= chapterCams.length) return 0;
+    const a = chapterCamAt(S[i], i - 1);
+    const b = chapterCamAt(S[i], i);
+    const dz = Math.abs(b.zoom - a.zoom);
+    const avgZoom = (a.zoom + b.zoom) / 2;
+    const distDeg = Math.hypot(b.center[0] - a.center[0], b.center[1] - a.center[1]);
+    const viewDeg = (360 * (W / 256)) / Math.pow(2, avgZoom);
+    const panRatio = distDeg / Math.max(viewDeg, 1e-4);
+    return clamp(Math.max(dz / 1.4, panRatio * 0.9), 0.25, 1.0);
   }
 
   function blurAt(t) {
     let b = 0;
     // intro dive
     {
-      const x = clamp(t / (S[0] + 0.34));
-      if (x > 0 && x < 1) b = Math.max(b, 6.0 * Math.pow(Math.sin(Math.PI * x), 1.45));
+      const introSpan = S[0] + Math.min(TRANS_POST, chapterTimes[0].dur * 0.40) + 0.06;
+      const x = clamp(t / introSpan);
+      if (x > 0 && x < 1) b = Math.max(b, 5.2 * Math.pow(Math.sin(Math.PI * x), 1.55));
     }
-    // chapter transitions
+    // chapter transitions scaled by actual zoom/pan jump
     for (let i = 1; i < S.length - 1; i++) {
-      const a = S[i] - TRANS_PRE - 0.03, c = S[i] + TRANS_POST + 0.05;
-      if (t > a && t < c) { const x = (t - a) / (c - a); b = Math.max(b, 3.4 * Math.pow(Math.sin(Math.PI * x), 1.25)); }
+      const tw = transitionWindow(i);
+      const a = S[i] - tw.pre, c = S[i] + tw.post;
+      if (t > a && t < c) {
+        const x = (t - a) / (c - a);
+        const peak = 3.2 * transitionIntensity(i);
+        b = Math.max(b, peak * Math.pow(Math.sin(Math.PI * x), 1.4));
+      }
     }
     // finale pull-back
     {
-      const a = FINALE_START - 0.03, c = FINALE_START + 1.10;
-      if (t > a && t < c) { const x = (t - a) / (c - a); b = Math.max(b, 3.6 * Math.pow(Math.sin(Math.PI * x), 1.25)); }
+      const a = FINALE_START, c = FINALE_START + Math.min(1.30, (DURATION - FINALE_START) * 0.75);
+      if (t > a && t < c) {
+        const x = (t - a) / (c - a);
+        b = Math.max(b, 3.2 * Math.pow(Math.sin(Math.PI * x), 1.4));
+      }
     }
     return b;
   }

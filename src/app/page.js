@@ -35,8 +35,8 @@ const STEPS = [
   },
   {
     n: '03',
-    title: 'Tonton & jelajahi',
-    body: 'Film 28 detik 9:16 diputar di browser: rute tergambar di atas citra satelit, chapter dan nama wilayah muncul otomatis. Geser waktunya atau lompat antar chapter.',
+    title: 'Tonton & ekspor',
+    body: 'Film 9:16 diputar di browser: rute tergambar di atas citra satelit, chapter dan nama wilayah muncul otomatis. Atur durasi, edit judul, lalu ekspor sebagai MP4.',
     linkHref: '/tutorial#unggah',
     linkLabel: 'Cara kerja',
   },
@@ -46,7 +46,7 @@ const SPECS = [
   {
     icon: RouteIcon,
     title: 'Rute & chapter otomatis',
-    body: 'Perjalanan dikelompokkan per wilayah dan periode menjadi chapter A, B, C, dan seterusnya. Kamera mengikuti titik yang sedang digambar supaya gerak rutenya terbaca.',
+    body: 'Perjalanan dikelompokkan per wilayah dan periode menjadi chapter A, B, C, dan seterusnya. Kamera bergeser mulus antar chapter agar seluruh rute terbaca dengan tenang.',
   },
   {
     icon: MapPin,
@@ -161,7 +161,7 @@ export default function HomePage() {
             <div className="lg:col-span-7 lg:pr-8">
               <Plate>Peta perjalanan dari Google Timeline</Plate>
               <h1 className="mt-6 font-display text-[2.9rem] leading-[0.95] font-medium tracking-[-0.035em] text-balance sm:text-7xl lg:text-[5.1rem]">
-                Timeline-mu jadi <em className="font-normal italic">film peta</em> dalam 28 detik.
+                Timeline-mu jadi <em className="font-normal italic">film peta</em> siap bagikan.
               </h1>
               <p className="mt-6 max-w-xl text-[1.05rem] leading-relaxed text-muted-foreground sm:text-lg">
                 Unggah file Timeline dari Google Maps, pilih rentang tanggalnya, lalu tonton rute perjalananmu tergambar di atas citra
@@ -186,7 +186,7 @@ export default function HomePage() {
                 {[
                   ['Privasi', 'Diproses di browser'],
                   ['Format', 'JSON atau ZIP'],
-                  ['Hasil', '9:16 · 28 detik'],
+                  ['Hasil', '9:16 · durasi bebas'],
                 ].map(([k, v]) => (
                   <div key={k} className="bg-background px-3.5 py-3 sm:px-4">
                     <dt className="font-mono text-[0.62rem] tracking-wide text-muted-foreground uppercase">{k}</dt>
@@ -361,71 +361,11 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ------------------------------------------------------------ sample band */}
-        <section className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-            <div className="overflow-hidden rounded-xl bg-stage text-stage-foreground">
-              <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:p-12">
-                <div className="lg:col-span-7">
-                  <p className="font-mono text-[0.68rem] tracking-wide text-stage-foreground/55 uppercase">04 / Contoh nyata</p>
-                  <h2 className="mt-3 font-display text-3xl leading-[1.05] font-medium tracking-tight text-balance sm:text-[2.6rem]">
-                    51 hari, 207 perjalanan, 2.376 km. Jadi 28 detik.
-                  </h2>
-                  <p className="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-stage-foreground/70">
-                    Film contoh ini dibangun dari data Timeline sepanjang November–Desember 2026 di Malang Raya. Semua yang kamu lihat bisa
-                    kamu buat dari datamu sendiri.
-                  </p>
-                  <dl className="mt-8 grid max-w-lg grid-cols-2 gap-x-8 gap-y-5 border-t border-stage-foreground/15 pt-6 sm:grid-cols-4">
-                    {[
-                      ['207', 'perjalanan'],
-                      ['2.376', 'km total'],
-                      ['43', 'hari aktif'],
-                      ['11', 'chapter'],
-                    ].map(([v, l]) => (
-                      <div key={l} className="flex flex-col-reverse">
-                        <dt className="mt-1 text-xs text-stage-foreground/60">{l}</dt>
-                        <dd className="font-display text-3xl leading-none font-medium tracking-tight">{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <Button asChild className="h-10 bg-stage-foreground px-4 text-stage hover:bg-stage-foreground/85">
-                      <Link href="/viewer?demo=1">Buka contoh di viewer</Link>
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-10 border-stage-foreground/25 bg-transparent px-4 text-stage-foreground hover:bg-stage-foreground/10 hover:text-stage-foreground"
-                    >
-                      <Link href="/tutorial">Pelajari cara ekspor</Link>
-                    </Button>
-                  </div>
-                </div>
-                <div className="lg:col-span-5">
-                  <div className="mx-auto w-full max-w-[220px] lg:mr-0 lg:ml-auto">
-                    <video
-                      className="aspect-[9/16] w-full rounded-md object-cover ring-1 ring-stage-foreground/10"
-                      src="/media/demo.mp4"
-                      poster="/media/demo_poster.jpg"
-                      muted
-                      loop
-                      playsInline
-                      autoPlay
-                      preload="metadata"
-                      aria-label="Cuplikan film contoh 2026"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* ------------------------------------------------------------ faq */}
         <section className="border-b border-border">
           <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-4">
-              <Plate>05 / Tanya jawab</Plate>
+              <Plate>04 / Tanya jawab</Plate>
               <h2 className="mt-3 font-display text-3xl leading-[1.05] font-medium tracking-tight sm:text-4xl">Pertanyaan yang sering muncul.</h2>
               <p className="mt-4 text-[0.95rem] leading-relaxed text-muted-foreground">
                 Jawaban singkat soal privasi, format file, dan cara kerja rentang waktu.
@@ -451,7 +391,7 @@ export default function HomePage() {
           <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
             <div className="flex flex-col items-start justify-between gap-8 border-y border-border py-10 sm:py-14 lg:flex-row lg:items-end">
               <div className="max-w-2xl">
-                <Plate>06 / Mulai</Plate>
+                <Plate>05 / Mulai</Plate>
                 <h2 className="mt-3 font-display text-3xl leading-[1.02] font-medium tracking-tight sm:text-5xl">Cukup satu file Timeline.</h2>
                 <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                   Sisanya disusun otomatis: chapter, rute, kamera, dan kalimat penutup.

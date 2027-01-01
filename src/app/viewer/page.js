@@ -2,7 +2,7 @@ import Viewer from '../../components/Viewer.jsx';
 
 export const metadata = {
   title: 'Viewer film perjalanan',
-  description: 'Tonton perjalananmu jadi film peta 28 detik, pilih rentang tanggal, dan jelajahi tiap chapter.',
+  description: 'Tonton perjalananmu jadi film peta vertikal, pilih rentang tanggal, atur durasi, edit judul, dan ekspor sebagai MP4.',
 };
 
 export default async function ViewerPage({ searchParams }) {

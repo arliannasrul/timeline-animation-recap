@@ -7,15 +7,15 @@ import { TooltipProvider } from '../components/ui/tooltip.jsx';
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: {
-    default: 'Jejak Perjalanan — Timeline jadi film peta 28 detik',
+    default: 'Jejak Perjalanan — Timeline jadi film peta',
     template: '%s · Jejak Perjalanan',
   },
   description:
-    'Unggah file Timeline dari Google Maps dan lihat perjalananmu menjadi film peta 28 detik: rute di atas citra satelit, chapter otomatis, dan pilihan rentang tanggal. Diproses di browser kamu.',
+    'Unggah file Timeline dari Google Maps dan lihat perjalananmu menjadi film peta: rute di atas citra satelit, chapter otomatis, durasi kustom, dan pilihan rentang tanggal. Diproses di browser kamu.',
   keywords: ['Google Timeline', 'jejak perjalanan', 'peta perjalanan', 'animasi perjalanan', 'Google Maps Timeline'],
   openGraph: {
     title: 'Jejak Perjalanan — film peta dari Timeline-mu',
-    description: 'Unggah Timeline Google Maps, pilih rentang tanggal, dan tonton perjalananmu jadi film 28 detik.',
+    description: 'Unggah Timeline Google Maps, pilih rentang tanggal, atur durasi, dan tonton perjalananmu jadi film peta.',
     type: 'website',
     locale: 'id_ID',
     images: [{ url: '/media/og.jpg', width: 1200, height: 630, alt: 'Jejak Perjalanan' }],
@@ -23,7 +23,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Jejak Perjalanan — film peta dari Timeline-mu',
-    description: 'Unggah Timeline Google Maps, pilih rentang tanggal, dan tonton perjalananmu jadi film 28 detik.',
+    description: 'Unggah Timeline Google Maps, pilih rentang tanggal, atur durasi, dan tonton perjalananmu jadi film peta.',
     images: ['/media/og.jpg'],
   },
   icons: {
